@@ -1,0 +1,77 @@
+---
+import Camera from './Camera.astro';
+const itemCount = 6;
+const items = Array.from({ length: itemCount });
+---
+
+<Camera />
+
+<div class="staggered-list-content">
+  <ul class="list">
+    {items.map(() => (
+      <li class="listItem">
+        <div class="avatar"></div>
+
+        <div class="description">
+          <div class="line"></div>
+          <div class="line"></div>
+          <div class="line"></div>
+        </div>
+
+        <div class="additional-content">
+          <div class="chunk"></div>
+          <div class="chunk"></div>
+          <div class="chunk"></div>
+        </div>
+      </li>
+    ))}
+  </ul>
+</div>
+
+<script>
+  import gsap from "gsap";
+import { Flip } from "gsap/Flip";
+
+gsap.registerPlugin(Flip);
+
+const dur = 0.5;
+let lastItems: HTMLElement[] = [];
+let lastIndex = -1;
+
+const listItems = gsap.utils.toArray<HTMLElement>(".listItem");
+
+listItems.forEach((item, i) => {
+  item.addEventListener("click", () => {
+    const itemTargets = gsap.utils.toArray<HTMLElement>(item.querySelectorAll("*"));
+    const isSameAsLast = i === lastIndex && listItems[lastIndex];
+    const targets = isSameAsLast
+      ? listItems.concat(itemTargets)
+      : listItems.concat(itemTargets.concat(lastItems));
+
+    const state = Flip.getState(targets);
+
+    if (!isSameAsLast && listItems[lastIndex]) listItems[lastIndex].classList.remove("expanded");
+
+    listItems[i].classList.toggle("expanded");
+
+    Flip.from(state, {
+      duration: dur,
+      ease: "power1.inOut",
+      absolute: true,
+      nested: true,
+      onEnter: (elements) =>
+        gsap.fromTo(elements, { opacity: 0 }, { opacity: 1, duration: dur / 2, delay: dur / 2 }),
+      onLeave: (elements) =>
+        gsap.fromTo(
+          elements,
+          { opacity: (i, el) => state.getProperty(el, "opacity") as number },
+          { opacity: 0, duration: dur / 2 }
+        ),
+    });
+
+    lastItems = itemTargets;
+    lastIndex = i;
+  });
+});
+
+</script>
